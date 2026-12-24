@@ -12,19 +12,76 @@ import random
 import tensorflow as tf
 import streamlit.components.v1 as components
 
-# 1. SETUP PAGE
-st.set_page_config(page_title="AI Price Intelligence", layout="wide", page_icon="🥇")
+# 1. PAGE SETUP
+st.set_page_config(page_title="Gold Price Forecast | AI Price Intelligence",
+                   layout="wide", page_icon="📈")
 
-st.title("AI Price Intelligence")
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-# State Management
+html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+.block-container { padding-top: 2rem; max-width: 1280px; }
+#MainMenu, footer { visibility: hidden; }
+
+/* Header banner */
+.hero {
+    background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+    padding: 28px 32px; border-radius: 12px; margin-bottom: 1.5rem;
+}
+.hero h1 { color: #FFFFFF; font-size: 1.85rem; font-weight: 700; margin: 0 0 6px 0; }
+.hero p  { color: #CBD5E1; font-size: 0.95rem; margin: 0; line-height: 1.6; }
+.badges span {
+    display: inline-block; margin: 12px 6px 0 0; padding: 3px 11px;
+    background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.20);
+    border-radius: 999px; color: #E2E8F0; font-size: 0.75rem; font-weight: 500;
+}
+
+/* Metric cards */
+[data-testid="stMetric"] {
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px;
+    padding: 16px 18px; box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+}
+[data-testid="stMetricLabel"] {
+    color: #64748B; font-weight: 600; font-size: 0.78rem;
+    text-transform: uppercase; letter-spacing: 0.5px;
+}
+[data-testid="stMetricValue"] { color: #0F172A; font-weight: 700; }
+
+/* Section headings */
+.section-title {
+    font-weight: 600; color: #0F172A; font-size: 1.05rem;
+    margin: 1.4rem 0 0.6rem 0; padding-bottom: 6px; border-bottom: 2px solid #E2E8F0;
+}
+
+/* Buttons */
+div.stButton > button { border-radius: 8px; font-weight: 600; }
+div.stButton > button[kind="primary"] { background: #1E3A8A; border: none; color: #FFFFFF; }
+div.stButton > button[kind="primary"]:hover { background: #1E40AF; }
+</style>
+""", unsafe_allow_html=True)
+
+# Header
+st.markdown("""
+<div class="hero">
+    <h1>Gold Price Forecast</h1>
+    <p>An LSTM neural network that forecasts gold prices (GC=F) from 60 days of market history,
+    with live data, multi-currency display, and a 60-day trajectory projection.</p>
+    <div class="badges">
+        <span>TensorFlow / Keras</span><span>LSTM</span><span>yfinance</span>
+        <span>Streamlit</span><span>Plotly</span>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+# 2. STATE
 if 'current_view' not in st.session_state:
     st.session_state.current_view = 'home'
 
 def set_view(view_name):
     st.session_state.current_view = view_name
 
-# 2. LOAD SAVED ASSETS
+# 3. LOAD ASSETS
 @st.cache_resource
 def load_assets():
     model = load_model('gold_price_prediction_model_2.keras')
@@ -39,15 +96,16 @@ except Exception as e:
     st.error(f"Error loading model files: {e}")
     st.stop()
 
-# 3. SIDEBAR
+# 4. SIDEBAR
 st.sidebar.header("Display Settings")
 currency = st.sidebar.radio("Currency", ["USD ($)", "INR (₹)"])
 unit = st.sidebar.radio("Unit", ["Per Ounce (oz)", "Per Gram (g)"])
 
-st.sidebar.markdown("---")
-st.sidebar.info(f"🧠 {st.session_state.model_version}")
+st.sidebar.divider()
+st.sidebar.subheader("Model")
+st.sidebar.info(st.session_state.model_version)
 
-if st.sidebar.button("⚡ Retrain on Latest Data"):
+if st.sidebar.button("Retrain on Latest Data"):
     with st.spinner("Fine-tuning model on recent market data..."):
         new_df = yf.download('GC=F', period='6mo', interval='1d')
         if isinstance(new_df.columns, pd.MultiIndex):
@@ -66,18 +124,18 @@ if st.sidebar.button("⚡ Retrain on Latest Data"):
         from tensorflow.keras.optimizers import Adam
         st.session_state.model.compile(optimizer=Adam(learning_rate=0.0001), loss='mean_squared_error')
         st.session_state.model.fit(X_new, y_new, epochs=2, batch_size=16, verbose=0)
-        st.session_state.model_version = f"Fine-Tuned {datetime.now().strftime('%H:%M:%S')}"
-        st.sidebar.success("✅ Fine-tuned successfully!")
+        st.session_state.model_version = f"Fine-tuned {datetime.now().strftime('%H:%M:%S')}"
+        st.sidebar.success("Fine-tuned successfully")
         time.sleep(1)
 
-st.sidebar.markdown("---")
+st.sidebar.divider()
 st.sidebar.subheader("Forecasting Tools")
-if st.sidebar.button("📊 Daily Dashboard"):
+if st.sidebar.button("Daily Dashboard", use_container_width=True):
     set_view('daily')
-if st.sidebar.button("📅 2-Month Forecast"):
+if st.sidebar.button("2-Month Forecast", use_container_width=True):
     set_view('warning')
 
-# --- HELPER FUNCTIONS ---
+# HELPERS
 def get_live_data():
     df = yf.download('GC=F', period='6mo', interval='1d')
     if isinstance(df.columns, pd.MultiIndex):
@@ -101,48 +159,45 @@ def format_price(price, inr_rate, currency, unit):
     return f"{curr_sym}{converted:,.2f}/{unit_sym}"
 
 
-# ==========================================
 # VIEW 1: HOME
-# ==========================================
 if st.session_state.current_view == 'home':
-    st.subheader("🥇 Gold Market Intelligence")
-    st.write(
-        "AI-powered price forecasting using deep LSTM neural networks. "
-        "Real-time market data · Multi-currency support · 60-day projection."
-    )
-    st.caption("← Select a forecasting tool from the sidebar to begin")
+    st.markdown('<div class="section-title">Welcome</div>', unsafe_allow_html=True)
+    st.write("Select a forecasting tool from the sidebar to get started.")
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("**Daily Dashboard**")
+        st.write("Latest market close, model accuracy on the last 30 sessions, "
+                 "and the next-trading-day forecast.")
+    with c2:
+        st.markdown("**2-Month Forecast**")
+        st.write("A 60-step recursive projection from the current price, "
+                 "with a bias correction applied.")
 
 
-# ==========================================
-# VIEW 2: WARNING DISCLAIMER
-# ==========================================
+# VIEW 2: DISCLAIMER
 elif st.session_state.current_view == 'warning':
-    st.subheader("⚠️ Risk Disclosure")
+    st.markdown('<div class="section-title">Risk Disclosure</div>', unsafe_allow_html=True)
     st.warning(
-        "**Financial Disclaimer**\n\n"
-        "This model is built for **Technical Analysis only**. Long-term recursive forecasting carries "
-        "inherent mathematical drift risks. Real-world prices may diverge significantly due to geopolitical events, "
-        "central bank policy, and macroeconomic shifts.\n\n"
-        "Always conduct independent Fundamental Analysis before acting on any AI projection."
+        "**Financial Disclaimer.** This model is built for technical analysis only. "
+        "Long-term recursive forecasting carries mathematical drift risk. Real prices may "
+        "diverge significantly due to geopolitical events, central bank policy, and "
+        "macroeconomic shifts. Conduct independent fundamental analysis before acting on any projection."
     )
-
-    st.markdown("**Do you understand these risks and wish to view the 60-day AI projection?**")
+    st.markdown("**Do you understand these risks and wish to view the 60-day projection?**")
     colA, colB = st.columns(2)
     with colA:
-        if st.button("✅ I Understand — Show Forecast"):
+        if st.button("I Understand, Show Forecast", type="primary", use_container_width=True):
             set_view('long_term')
             st.rerun()
     with colB:
-        if st.button("← Go Back"):
+        if st.button("Go Back", use_container_width=True):
             set_view('daily')
             st.rerun()
 
 
-# ==========================================
 # VIEW 3: 2-MONTH FORECAST
-# ==========================================
 elif st.session_state.current_view == 'long_term':
-    st.subheader("📅 Strategic Long-Term Forecast")
+    st.markdown('<div class="section-title">2-Month Forecast</div>', unsafe_allow_html=True)
 
     with st.spinner("Generating 60-step recursive trajectory..."):
         df, model_data, inr_rate = get_live_data()
@@ -166,27 +221,23 @@ elif st.session_state.current_view == 'long_term':
         latest_date = df.index[-1]
         future_date = latest_date + pd.Timedelta(days=84)
 
-    st.success("✅ 60-Day Projection Generated")
+    st.success("60-day projection generated")
     col1, col2 = st.columns(2)
     with col1:
-        st.subheader("Current Market Price")
-        st.metric(label=f"As of {latest_date.strftime('%d %b %Y')}",
+        st.metric(label=f"Current price · {latest_date.strftime('%d %b %Y')}",
                   value=format_price(actual_latest, inr_rate, currency, unit))
     with col2:
-        st.subheader("2-Month AI Projection")
         st.metric(
-            label=f"Target — {future_date.strftime('%d %b %Y')}",
+            label=f"Projected · {future_date.strftime('%d %b %Y')}",
             value=format_price(pred_2_months, inr_rate, currency, unit),
-            delta=format_price(pred_2_months - actual_latest, inr_rate, currency, unit) + " vs Today")
+            delta=format_price(pred_2_months - actual_latest, inr_rate, currency, unit) + " vs today")
 
-    if st.button("← Return to Daily Dashboard"):
+    if st.button("Return to Daily Dashboard"):
         set_view('daily')
         st.rerun()
 
 
-# ==========================================
 # VIEW 4: DAILY DASHBOARD
-# ==========================================
 elif st.session_state.current_view == 'daily':
 
     start_time = time.time()
@@ -221,47 +272,42 @@ elif st.session_state.current_view == 'daily':
     actual_latest = actuals[-1][0]
     current_time = datetime.now().strftime("%d %b %Y · %H:%M:%S")
 
-    # Status line
     diff = pred_tomorrow - actual_latest
-    trend = "📈 Bullish" if diff > 0 else "📉 Bearish"
+    trend = "Bullish" if diff > 0 else "Bearish"
+
     st.caption(
-        f"🟢 Live · 🕒 {current_time} · ⚡ {(end_time - start_time):.2f}s latency · "
-        f"💱 1 USD = {inr_rate:.2f} INR"
+        f"● Live · Updated {current_time} · Latency {(end_time - start_time):.2f}s · "
+        f"1 USD = {inr_rate:.2f} INR"
     )
 
-    # ── Metric Cards ──
-    st.subheader("📊 Market Snapshot")
+    # Metric cards
+    st.markdown('<div class="section-title">Market Snapshot</div>', unsafe_allow_html=True)
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.markdown("**⏪ Previous Close**")
         st.metric(
-            label=f"Actual · {actual_dates[-2].strftime('%d %b')}",
+            label=f"Previous close · {actual_dates[-2].strftime('%d %b')}",
             value=format_price(actual_prev, inr_rate, currency, unit))
         st.metric(
-            label="Model Accuracy",
-            value=f"{acc_prev:.2f}%",
-            delta="High Precision")
+            label="Model accuracy (last 30 sessions)",
+            value=f"{acc_prev:.2f}%")
 
     with col2:
-        st.markdown("**📍 Latest Price**")
         st.metric(
-            label=f"Market Close · {actual_dates[-1].strftime('%d %b')}",
+            label=f"Latest close · {actual_dates[-1].strftime('%d %b')}",
             value=format_price(actual_latest, inr_rate, currency, unit))
 
     with col3:
-        st.markdown("**🔮 Next Trading Day**")
         st.metric(
-            label="AI Forecast",
+            label="AI forecast · next trading day",
             value=format_price(pred_tomorrow, inr_rate, currency, unit),
             delta=f"{'↑' if diff > 0 else '↓'} {format_price(abs(diff), inr_rate, currency, unit)}")
-        st.write(trend)
+        st.markdown(f"**Signal:** {trend}")
 
-    st.caption(f"🧠 Model: **{st.session_state.model_version}**")
+    st.caption(f"Model: {st.session_state.model_version}")
 
-    # ── TradingView ──
-    st.markdown("---")
-    st.subheader("🔴 Live Market Feed")
+    # Live feed
+    st.markdown('<div class="section-title">Live Market Feed</div>', unsafe_allow_html=True)
     tradingview_html = """
     <div class="tradingview-widget-container">
       <div id="tradingview_gold"></div>
@@ -280,9 +326,8 @@ elif st.session_state.current_view == 'daily':
     """
     components.html(tradingview_html, height=510)
 
-    # ── AI Trajectory Chart ──
-    st.markdown("---")
-    st.subheader("📈 AI Trend Analysis")
+    # Trend chart
+    st.markdown('<div class="section-title">AI Trend Analysis</div>', unsafe_allow_html=True)
 
     fig_candle = go.Figure()
     curr_mult = inr_rate if currency == "INR (₹)" else 1.0
@@ -297,7 +342,8 @@ elif st.session_state.current_view == 'daily':
 
     fig_candle.add_trace(go.Candlestick(
         x=df.index, open=c_open, high=c_high, low=c_low, close=c_close,
-        name='Market Data'
+        name='Market Data',
+        increasing_line_color='#16A34A', decreasing_line_color='#DC2626'
     ))
 
     next_day = actual_dates[-1] + pd.Timedelta(days=1)
@@ -310,21 +356,23 @@ elif st.session_state.current_view == 'daily':
     fig_candle.add_trace(go.Scatter(
         x=[actual_dates[-1], next_day], y=[p_tod, p_tom],
         mode='lines+markers', name='AI Forecast',
-        line=dict(dash='dash'),
-        marker=dict(size=9)
+        line=dict(color='#1E3A8A', width=2.5, dash='dash'),
+        marker=dict(size=8, color='#1E3A8A')
     ))
 
     fig_candle.update_layout(
+        template="plotly_white",
         xaxis_rangeslider_visible=False,
         yaxis_title=f'Price ({curr_sym}/{unit_sym})',
-        margin=dict(l=0, r=0, t=20, b=0),
+        legend=dict(orientation="h", y=1.08, x=0),
+        margin=dict(l=0, r=0, t=30, b=0),
         height=500
     )
     st.plotly_chart(fig_candle, use_container_width=True)
 
-    # ── Data Table ──
-    st.markdown("---")
-    st.subheader("📋 Recent Market Data — Last 10 Sessions")
+    # Data table
+    st.markdown('<div class="section-title">Recent Market Data · Last 10 Sessions</div>',
+                unsafe_allow_html=True)
     try:
         last_10_days = df.tail(10).sort_index(ascending=False)
         col_name = f"({curr_sym}/{unit_sym})"
@@ -348,4 +396,4 @@ elif st.session_state.current_view == 'daily':
         st.error(f"Could not display data table: {e}")
 
 else:
-    st.info("👈 Select a forecasting tool from the sidebar to begin.")
+    st.info("Select a forecasting tool from the sidebar to begin.")
