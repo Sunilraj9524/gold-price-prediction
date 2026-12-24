@@ -13,8 +13,11 @@ import tensorflow as tf
 import streamlit.components.v1 as components
 
 # 1. PAGE SETUP
-st.set_page_config(page_title="Gold Price Forecast | AI Price Intelligence",
-                   layout="wide", page_icon="📈")
+st.set_page_config(
+    page_title="Gold Price Forecast | AI Price Intelligence",
+    layout="wide",
+    page_icon="📈",
+)
 
 st.markdown("""
 <style>
@@ -37,21 +40,24 @@ html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
     border-radius: 999px; color: #E2E8F0; font-size: 0.75rem; font-weight: 500;
 }
 
-/* Metric cards */
+/* Metric cards: semi-transparent so they work in light and dark */
 [data-testid="stMetric"] {
-    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px;
-    padding: 16px 18px; box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+    background: rgba(128,128,128,0.08);
+    border: 1px solid rgba(128,128,128,0.25);
+    border-radius: 10px;
+    padding: 16px 18px;
 }
 [data-testid="stMetricLabel"] {
-    color: #64748B; font-weight: 600; font-size: 0.78rem;
+    opacity: 0.75; font-weight: 600; font-size: 0.78rem;
     text-transform: uppercase; letter-spacing: 0.5px;
 }
-[data-testid="stMetricValue"] { color: #0F172A; font-weight: 700; }
+[data-testid="stMetricValue"] { font-weight: 700; }
 
-/* Section headings */
+/* Section headings: inherit the theme's text color */
 .section-title {
-    font-weight: 600; color: #0F172A; font-size: 1.05rem;
-    margin: 1.4rem 0 0.6rem 0; padding-bottom: 6px; border-bottom: 2px solid #E2E8F0;
+    font-weight: 600; font-size: 1.05rem;
+    margin: 1.4rem 0 0.6rem 0; padding-bottom: 6px;
+    border-bottom: 2px solid rgba(128,128,128,0.3);
 }
 
 /* Buttons */
@@ -316,7 +322,7 @@ elif st.session_state.current_view == 'daily':
       new TradingView.widget({
         "width": "100%", "height": 500,
         "symbol": "OANDA:XAUUSD", "interval": "D",
-        "timezone": "Etc/UTC", "theme": "light", "style": "1",
+        "timezone": "Etc/UTC", "theme": "dark", "style": "1",
         "locale": "en", "enable_publishing": false,
         "hide_top_toolbar": false, "hide_legend": false,
         "save_image": false, "container_id": "tradingview_gold"
@@ -356,12 +362,11 @@ elif st.session_state.current_view == 'daily':
     fig_candle.add_trace(go.Scatter(
         x=[actual_dates[-1], next_day], y=[p_tod, p_tom],
         mode='lines+markers', name='AI Forecast',
-        line=dict(color='#1E3A8A', width=2.5, dash='dash'),
-        marker=dict(size=8, color='#1E3A8A')
+        line=dict(color='#3B82F6', width=2.5, dash='dash'),
+        marker=dict(size=8, color='#3B82F6')
     ))
 
     fig_candle.update_layout(
-        template="plotly_white",
         xaxis_rangeslider_visible=False,
         yaxis_title=f'Price ({curr_sym}/{unit_sym})',
         legend=dict(orientation="h", y=1.08, x=0),
